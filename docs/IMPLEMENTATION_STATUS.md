@@ -4,7 +4,7 @@
 
 **Started**: 2026-11-19  
 **Last Updated**: 2026-11-19  
-**Current Phase**: Phase 0 - Project Setup and Architecture
+**Current Phase**: Phase 1 - Document Ingestion (Complete)
 
 ---
 
@@ -13,7 +13,7 @@
 | Phase | Name | Status | Started | Completed | Notes |
 |-------|------|--------|---------|-----------|-------|
 | 0 | Project Setup and Architecture | ✅ Complete | 2026-11-19 | 2026-11-19 | Structure, config, logging, docs |
-| 1 | Document Ingestion | ⏳ Pending | - | - | PDF, DOCX, TXT loaders |
+| 1 | Document Ingestion | ✅ Complete | 2026-11-19 | 2026-11-19 | PDF, DOCX, TXT, MD, CSV loaders + DocumentManager |
 | 2 | Text Processing and Chunking | ⏳ Pending | - | - | Cleaning, chunking strategies |
 | 3 | Embedding Generation | ⏳ Pending | - | - | Sentence Transformers integration |
 | 4 | Vector Database | ⏳ Pending | - | - | ChromaDB persistence |
@@ -61,9 +61,33 @@
 
 ---
 
+## Phase 1 - Completed Tasks
+
+### Document Loaders
+- ✅ `src/ingestion/pdf_loader.py` - PyMuPDF with page-level metadata, image detection, document properties
+- ✅ `src/ingestion/docx_loader.py` - python-docx with heading-based sections, table extraction, core properties
+- ✅ `src/ingestion/txt_loader.py` - Text/Markdown/CSV with encoding detection, heading parsing, CSV structure
+
+### Document Manager
+- ✅ `src/ingestion/document_manager.py` - Orchestration, validation, registry, deduplication
+- ✅ File type validation (extension + MIME)
+- ✅ Configurable size limits
+- ✅ Content hashing (SHA256) for duplicate detection
+- ✅ JSON-based document registry with persistence
+- ✅ Raw file storage management
+- ✅ Batch directory ingestion
+
+### Testing
+- ✅ `tests/unit/test_ingestion.py` - Comprehensive unit tests for all loaders and manager
+
+### Public API
+- ✅ `src/ingestion/__init__.py` - Exports all loaders, manager, convenience functions
+
+---
+
 ## Current Work
 
-**None** - Ready to begin Phase 1
+**Phase 1 Complete** - Ready to begin Phase 2
 
 ---
 
@@ -96,25 +120,21 @@
 
 ---
 
-## Next Steps (Phase 1)
+## Next Steps (Phase 2)
 
-1. **Create Document Loaders**:
-   - `src/ingestion/pdf_loader.py` - PyMuPDF with page metadata
-   - `src/ingestion/docx_loader.py` - python-docx with structure
-   - `src/ingestion/txt_loader.py` - Text/Markdown/CSV
-   - `src/ingestion/document_manager.py` - Orchestration, validation, registry
+1. **Text Processing and Chunking**:
+   - `src/processing/text_cleaner.py` - Whitespace normalization, header/footer removal, encoding fixes
+   - `src/processing/chunking.py` - Fixed-size, recursive, sentence-based chunking strategies
+   - Chunk metadata preservation (document_id, page, section, char offsets)
+   - Configurable chunk size, overlap, min/max length
+   - Chunk inspection utility
 
 2. **Key Features to Implement**:
-   - File type validation (MIME + extension)
-   - Size limits (configurable)
-   - Page-level metadata extraction
-   - Content hashing for deduplication
-   - Error handling for corrupted files
-   - OCR placeholder (disabled by default)
-
-3. **Testing**:
-   - Unit tests for each loader
-   - Integration test: upload → parse → extract
+   - RecursiveCharacterTextSplitter-style chunking
+   - Sentence boundary preservation (NLTK/spaCy optional)
+   - Overlap management for context continuity
+   - Deduplication at chunk level
+   - Chunk visualization/inspection tool
 
 ---
 
