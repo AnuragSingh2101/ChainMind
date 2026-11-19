@@ -1,0 +1,225 @@
+# SupplyChain Copilot Configuration
+# All settings can be overridden via environment variables
+
+app:
+  name: "SupplyChain Copilot"
+  version: "1.0.0"
+  debug: false
+  host: "0.0.0.0"
+  port: 8000
+
+# Document ingestion settings
+ingestion:
+  supported_extensions:
+    - ".pdf"
+    - ".docx"
+    - ".txt"
+    - ".md"
+    - ".csv"
+  max_file_size_mb: 50
+  max_pages_per_pdf: 1000
+  ocr_enabled: false
+  ocr_language: "eng"
+  chunk_on_upload: true
+
+# Text processing settings
+processing:
+  # Chunking configuration
+  chunking:
+    strategy: "recursive"  # fixed, recursive, sentence
+    chunk_size: 512
+    chunk_overlap: 50
+    max_chunk_length: 1024
+    min_chunk_length: 50
+    preserve_sentences: true
+    preserve_paragraphs: true
+
+  # Text cleaning
+  cleaning:
+    normalize_whitespace: true
+    remove_headers_footers: true
+    header_footer_threshold: 0.8
+    remove_page_numbers: true
+    fix_encoding: true
+    remove_extra_newlines: true
+
+# Embedding settings
+embeddings:
+  model_name: "sentence-transformers/all-MiniLM-L6-v2"
+  model_cache_dir: "./models/embeddings"
+  batch_size: 32
+  normalize_embeddings: true
+  device: "cpu"  # cpu, cuda, mps
+  max_seq_length: 512
+  embedding_dimension: 384
+
+# Vector database settings
+vectorstore:
+  type: "chromadb"  # chromadb, faiss
+  persist_directory: "./data/vectorstore"
+  collection_name: "supplychain_documents"
+  distance_metric: "cosine"  # cosine, l2, ip
+  hnsw_space: "cosine"
+  hnsw_construction_ef: 100
+  hnsw_search_ef: 50
+  hnsw_m: 16
+
+# Retrieval settings
+retrieval:
+  # Semantic search
+  semantic:
+    top_k: 10
+    score_threshold: 0.3
+
+  # BM25 keyword search
+  bm25:
+    top_k: 10
+    k1: 1.2
+    b: 0.75
+
+  # Hybrid search
+  hybrid:
+    top_k: 10
+    fusion_method: "rrf"  # rrf, weighted
+    rrf_k: 60
+    semantic_weight: 0.6
+    bm25_weight: 0.4
+    score_threshold: 0.2
+
+  # Reranking
+  reranking:
+    enabled: true
+    model_name: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    top_k: 5
+    batch_size: 16
+    device: "cpu"
+
+# Context construction
+context:
+  max_context_length: 4096
+  max_chunks: 5
+  prioritize_by_score: true
+  deduplicate_threshold: 0.9
+  include_metadata: true
+  citation_format: "[Document: {filename}, Page: {page}]"
+
+# Generation settings
+generation:
+  # LLM backend: ollama, gemini, extractive
+  backend: "gemini"
+  
+  # Ollama settings (for local models)
+  ollama:
+    base_url: "http://localhost:11434"
+    model: "llama3.2:3b"
+    temperature: 0.1
+    top_p: 0.9
+    num_ctx: 4096
+    num_predict: 1024
+    timeout: 60
+
+  # Gemini settings
+  gemini:
+    model: "gemini-1.5-flash"
+    temperature: 0.1
+    top_p: 0.9
+    max_output_tokens: 2048
+    safety_settings:
+      - category: "HARM_CATEGORY_HARASSMENT"
+        threshold: "BLOCK_MEDIUM_AND_ABOVE"
+      - category: "HARM_CATEGORY_HATE_SPEECH"
+        threshold: "BLOCK_MEDIUM_AND_ABOVE"
+      - category: "HARM_CATEGORY_SEXUALLY_EXPLICIT"
+        threshold: "BLOCK_MEDIUM_AND_ABOVE"
+      - category: "HARM_CATEGORY_DANGEROUS_CONTENT"
+        threshold: "BLOCK_MEDIUM_AND_ABOVE"
+
+  # Extractive fallback (when no LLM available)
+  extractive:
+    max_sentences: 5
+    min_relevance_score: 0.4
+
+  # Prompt templates
+  system_prompt: |
+    You are a supply-chain knowledge assistant. Answer questions using only the supplied document context. 
+    Every factual claim that relies on the uploaded documents must be supported by a citation. 
+    If the supplied context does not answer the question, explicitly state that the available documents 
+    do not provide enough information. Never invent document contents, figures, policies, or citations.
+    
+    Format your response as:
+    Answer: [your answer with citations]
+    Sources: [list of cited documents with page numbers]
+
+  user_prompt_template: |
+    Context from uploaded documents:
+    {context}
+    
+    Question: {question}
+    
+    Answer using only the provided context. Cite sources using the format [Document: filename, Page: page_number].
+
+# Citation validation
+citation:
+  enabled: true
+  verify_document_exists: true
+  verify_page_exists: true
+  verify_context_match: true
+  strict_mode: false
+
+# Evaluation settings
+evaluation:
+  dataset_path: "./data/evaluation/dataset.jsonl"
+  retrieval_metrics:
+    - "precision_at_k"
+    - "recall_at_k"
+    - "mrr"
+    - "hit_rate_at_k"
+    - "ndcg_at_k"
+  generation_metrics:
+    - "faithfulness"
+    - "answer_relevance"
+    - "context_relevance"
+    - "citation_correctness"
+    - "answer_completeness"
+  k_values: [1, 3, 5, 10]
+  comparison_strategies:
+    - "semantic_only"
+    - "bm25_only"
+    - "hybrid"
+    - "hybrid_reranked"
+
+# Streamlit UI settings
+ui:
+  page_title: "SupplyChain Copilot"
+  page_icon: "📦"
+  layout: "wide"
+  sidebar_state: "expanded"
+  theme:
+    primary_color: "#1f77b4"
+    background_color: "#ffffff"
+    secondary_background_color: "#f0f2f6"
+    text_color: "#262730"
+
+# Security settings
+security:
+  max_file_size_mb: 50
+  allowed_mime_types:
+    - "application/pdf"
+    - "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    - "text/plain"
+    - "text/markdown"
+    - "text/csv"
+  max_query_length: 1000
+  rate_limit_requests: 30
+  rate_limit_window_seconds: 60
+  sanitize_filenames: true
+  block_executable_uploads: true
+
+# Logging
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "./logs/supplychain_copilot.log"
+  max_bytes: 10485760
+  backup_count: 5
+  console: true
